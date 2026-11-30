@@ -5,27 +5,30 @@ Every directory and file in the repository, its responsibility, and which Stitch
 ```text
 aralytics/
 ├── .gitignore                              # Excludes node_modules, dist, .env*, editor junk, and root /screens/ + /fetch-screens.mjs
-├── .env.example                            # Frontend environment template (VITE_* prefix; no variables currently required)
+├── .env.example                            # Unified root env template (ENV=development|production + backend, DB, mail, AI, and VITE_*)
+├── docker-compose.yml                      # PostgreSQL 16 (healthcheck) + backend API on :8080 (reads root .env)
+├── check-env.ps1                           # Windows preflight check (Java 21+, Node 20+, frontend deps, Postgres :5432)
+├── run-app.bat                             # One-click Windows launcher loading root .env for backend (:8080) + frontend (:3000)
 ├── CONTRIBUTING.md                         # Enforced workflow: branch naming, commits, PR review, main protection, secrets policy
-├── SETUP.md                                # Developer quick-start, workspace commands, and default Student/Teacher credentials
-├── NAVIGATION.md                           # Frontend screen routes, navigation links, and backend /api/* endpoint map
-├── PRD.md                                   # Project-aligned product requirements; distinguishes prototype UI from planned production behavior
-├── HANDOFF.md                              # Architecture, design tokens, route map, Stitch -> React conversion rules
-├── LOG.md                                  # Chronological append-only log of every agent action
-├── FILETREE.md                             # This file — directory & file purpose map
-├── docs/                                   # Project documentation (pointer + supporting docs; PRD.md remains canonical)
-│   ├── requirements.md                     # Requirements index: canonical source is ../PRD.md; change process + MVP scope summary
-│   ├── architecture.md                     # Frontend architecture: routes, layout modes, tooling, data/state status, testing pointer
-│   └── team-roles.md                       # Team roster placeholders and role archetype descriptions
-├── backend/                                # Spring Boot 3.4 / Java 21 REST API (40% milestone); see backend/README.md
+├── docs/                                   # Project documentation (SETUP, NAVIGATION, PRD, HANDOFF, LOG, FILETREE, etc.)
+│   ├── SETUP.md                            # Developer quick-start, workspace commands, and default Student/Teacher credentials
+│   ├── NAVIGATION.md                       # Frontend screen routes, navigation links, and backend /api/* endpoint map
+│   ├── PRD.md                              # Product requirements; distinguishes MVP scope from planned post-MVP work
+│   ├── HANDOFF.md                          # Architecture, design tokens, route map, Stitch -> React conversion rules
+│   ├── LOG.md                              # Chronological append-only log of project changes
+│   ├── FILETREE.md                         # This file — directory & file purpose map
+│   ├── requirements.md                     # Requirements index + MVP scope summary
+│   ├── architecture.md                     # Architecture overview (frontend, backend, AI service)
+│   └── team-roles.md                       # Team roster and role descriptions
+├── backend/                                # Spring Boot 3.4 / Java 21 REST API; see backend/README.md
 │   ├── pom.xml                             # Dependencies (Web, JPA, Security, Validation, Actuator, Flyway, JJWT, springdoc) + failsafe *IT.java
 │   ├── mvnw / mvnw.cmd                     # Maven wrapper (Maven 3.9.9)
 │   ├── .mvn/wrapper/                       # Maven wrapper properties/jar
 │   ├── README.md                           # Backend setup, env vars, API map, security/data decisions, tests, limitations
-│   ├── .env.example                        # Backend environment template (DB, JWT, activation keys, CORS, optional AI)
 │   ├── .gitignore / .dockerignore          # Backend build output, .env, IDE files; Docker build context excludes
 │   ├── Dockerfile                          # Multi-stage Maven build + Temurin 21 JRE, non-root runtime
-│   ├── docker-compose.yml                  # PostgreSQL 16 (healthcheck) + backend API on :8080
+│   ├── docker/
+│   │   └── postgres-init.sql               # Creates aralytics_prod alongside aralytics on fresh Postgres volume init
 │   ├── src/main/resources/
 │   │   ├── application.yml                 # Base config: datasource, JPA, Flyway, JWT/activation/CORS properties, health-only Actuator
 │   │   ├── application-dev.yml             # Dev profile: dev seed + Swagger UI + debug logging
@@ -36,21 +39,23 @@ aralytics/
 │   ├── src/main/java/ph/aralytics/backend/
 │   │   ├── AralyticsApplication.java        # Spring Boot entry point
 │   │   ├── ai/                             # DiagnosticEngine.java (seam), MockDiagnosticEngine.java (default), LlmDiagnosticEngine.java (ai-profile stub)
-│   │   ├── config/                         # AralyticsProperties, SecurityConfig, CorsConfig, JacksonConfig, OpenApiConfig
-│   │   ├── domain/                         # JPA entities for the ERD + Role/QuizStatus/SubscriptionStatus/QuestionOption
-│   │   ├── exception/                      # ApiException + BadRequest/Conflict/Forbidden/InvalidCredentials/NotFound/NotImplemented, GlobalExceptionHandler
-│   │   ├── repository/                     # Spring Data repositories for users, classes, quizzes, submissions, feedback, progress, notifications
-│   │   ├── security/                       # JwtService, JwtFilter, JwtDenylist, CustomUserDetailsService, AuthenticatedPrincipal, UserPrincipal
-│   │   ├── service/                        # AuthService, QuizService, QuizDraftStore, SubmissionService, SubmissionPersistenceService, DiagnosticService, FeedbackService, DashboardService, RosterService, ActivationTokenStore, DtoMapper
-│   │   └── web/                            # AuthController, PublicController, student/*, teacher/*, and DTO records (Auth/Student/Teacher/Common)
+│   │   ├── config/                         # AralyticsProperties, SecurityConfig, CorsConfig, JacksonConfig, OpenApiConfig, ProductionConfigGuard
+│   │   ├── domain/                         # JPA entities (19 tables: ERD + QuizDraft, TeacherSettings, PasswordResetToken, PilotInquiry) + enums/converters
+│   │   ├── exception/                      # ApiException + BadRequest/Conflict/Forbidden/InvalidCredentials/NotFound/NotImplemented/TooManyRequests, GlobalExceptionHandler
+│   │   ├── repository/                     # Spring Data repositories for users, classes, quizzes, drafts, submissions, feedback, progress, notifications, settings, reset tokens, pilot inquiries
+│   │   ├── security/                       # JwtService, JwtFilter, JwtDenylist, AuthRateLimiter, CustomUserDetailsService, AuthenticatedPrincipal, UserPrincipal
+│   │   ├── service/                        # AuthService, PasswordResetService, QuizService, QuizDraftStore, SubmissionService, SubmissionPersistenceService, DiagnosticService, FeedbackService, DashboardService, RosterService, ReportService, TeacherSettingsService, NotificationService, ActivationTokenStore, DtoMapper
+│   │   └── web/                            # AuthController, PublicController, NotificationController, student/*, teacher/* (activities, dashboard, reports, settings, students), and DTO records
 │   └── src/test/
 │       ├── java/ph/aralytics/backend/
 │       │   ├── ai/MockDiagnosticEngineTest.java      # Feedback length, concepts, fallback, no answer leakage
-│       │   ├── it/                                   # AuthFlowIT, QuizLifecycleIT, AuthorizationIT, SubmitIdempotencyIT, EndToEndPostgresTest
+│       │   ├── service/ReportServiceTest.java        # CSV and PDF report export generation
+│       │   ├── it/                                   # AuthFlowIT, PilotInquiryIT, QuizLifecycleIT, AuthorizationIT, SubmitIdempotencyIT, EndToEndPostgresTest
 │       │   └── support/AbstractApiIT.java            # Shared MockMvc, activation, login, and authoring helpers
 │       └── resources/
 │           ├── application-test.yml                  # H2 PostgreSQL-mode datasource, Hibernate create-drop, Flyway off
 │           └── data.sql                              # H2-compatible seed (app_user, plain JSON options, identity restarts)
+├── postman/                                # Postman collection (Auth, Student, Teacher endpoints) and workspace globals
 ├── fetch-screens.mjs                       # Script to fetch Stitch HTML + screenshots into screens/stitch/ (gitignored)
 │
 ├── screens/                                # RAW STITCH EXPORTS (gitignored via /screens/; reference only — never imported at runtime)
@@ -99,7 +104,7 @@ aralytics/
     ├── index.html                          # Vite HTML entry; tab title "Aralytics | AI Learning Analytics"; loads Google Fonts (Nunito Sans, Inter) + Material Symbols Outlined
     ├── package.json                        # Dependencies: react 19, react-dom 19, react-router-dom 7, @tailwindcss/vite 4, vite 8, oxlint
     ├── package-lock.json                   # Locked dependency tree
-    ├── vite.config.js                      # Vite 8 config with @vitejs/plugin-react and @tailwindcss/vite
+    ├── vite.config.js                      # Vite 8 config (@vitejs/plugin-react, @tailwindcss/vite, envDir: '..', VITE_APP_ENV from root ENV)
     │
     ├── tests/                              # Automated test home (no test files yet; strategy in tests/README.md)
     │   └── README.md                       # Test strategy: unit + smoke tests once a runner is chosen; Playwright route checks
@@ -112,20 +117,29 @@ aralytics/
         ├── App.jsx                         # Route table + conditional AppShell wrapper (Teacher View routes in AppShell; Public & Student View standalone)
         ├── index.css                       # Tailwind v4 @import + @theme token block (colors, fonts, radii, spacing) + .material-symbols-outlined + .custom-scrollbar
         │
+        ├── api/                            # REST client (client.js) and data-fetching hook (useApiResource.js)
         ├── assets/                         # Bundled static assets (if needed by components)
         │
         ├── components/
-        │   ├── BrandLogo.jsx              # Canonical Aralytics header lockup used across public/auth/student/teacher chrome (primary rounded-square school mark + amber dot + landing name styling); never used in footers
-        │   └── layout/                     # Shared Teacher application chrome
-        │       ├── AppShell.jsx            # Fixed left Sidebar + sticky TopBar + <main class="lg:ml-[240px] flex-1 p-6 lg:p-space-xl max-w-[1600px]"> + mobile drawer
-        │       ├── Sidebar.jsx             # 250px fixed left nav (Dashboard, Students, Activities, Reports, Settings under /teacher/*) + Mr. Reyes profile footer
-        │       └── TopBar.jsx              # 72px sticky glass header with mobile hamburger, CS 101 course selector, xl+ search, notifications, New Activity CTA, profile
+        │   ├── BrandLogo.jsx               # Canonical Aralytics header lockup used across public/auth/student/teacher chrome (primary rounded-square school mark + amber dot + landing name styling); never used in footers
+        │   ├── DataState.jsx               # Shared DataError (RFC 7807 / 401 / 403 / 501), LoadingBlock, EmptyBlock UI
+        │   ├── NotificationBell.jsx        # In-app notification bell dropdown wired to /api/*/notifications
+        │   ├── student/
+        │   │   └── StudentHeader.jsx       # Shared Student portal top navigation bar + mobile drawer
+        │   └── layout/                     # Shared Teacher application chrome (composed by AppShell in App.jsx)
+        │       ├── Sidebar.jsx             # 250px fixed left nav (Dashboard, Students, Activities, Reports, Settings under /teacher/*) + profile footer
+        │       └── TopBar.jsx              # 72px sticky glass header with mobile hamburger, course selector, xl+ search, notifications, New Activity CTA, profile
         │
         └── screens/                        # Screen-level route components separated by role (1:1 conversions of screens/stitch/*/code.html)
             ├── public/                     # Public & Authentication screens (standalone chrome)
             │   ├── LandingPage.jsx         # Route: /                   <- screens/stitch/landing_page/code.html
             │   ├── LoginScreen.jsx         # Route: /login              <- screens/stitch/aralytics_login/code.html
-            │   └── AccountActivationScreen.jsx # Route: /register       <- screens/stitch/aralytics_account_registration_activation/code.html
+            │   ├── AccountActivationScreen.jsx # Route: /register       <- screens/stitch/aralytics_account_registration_activation/code.html
+            │   ├── ForgotPasswordScreen.jsx # Route: /forgot-password
+            │   └── ResetPasswordScreen.jsx # Route: /reset-password
+            ├── shared/
+            │   ├── ForbiddenScreen.jsx     # Route: /forbidden          (403 role-mismatch / access-denied page)
+            │   └── ProfileScreen.jsx       # Route: /profile            (Teacher AppShell or StudentHeader)
             ├── student/                    # Student View screens (standalone top navbar wired to /student/*)
             │   ├── StudentDashboard.jsx    # Route: /student/dashboard  <- screens/stitch/portal/code.html
             │   ├── StudentMyActivities.jsx # Route: /student/activities <- screens/stitch/aralytics_student_my_activities/code.html
