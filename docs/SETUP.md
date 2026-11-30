@@ -48,7 +48,7 @@ When `ENV=development` (and not a production `vite build`), `/login` pre-fills d
 
 ### Account Activation & Registration (`/register`)
 
-When testing the institutional onboarding flow on `/register`, the backend must be running with `ENV=development` (which activates `dev,seed` on `aralytics`). Seeded institution/key hints appear in development only and are hidden in `ENV=production` / `vite build`. The screen calls `POST /api/auth/verify-key` then `POST /api/auth/activate`, and asks for full name and email in addition to the fields below.
+When testing the 2-step institutional onboarding flow on `/register` (`1. Verify Key` -> Verified School Banner -> `2. Set Credentials`), the backend must be running with `ENV=development` (which activates `dev,seed` on `aralytics`). Seeded institution/key hints and dev-only `"Fill Demo Key"` / `"Fill Demo Profile"` autofill buttons appear in development only and are omitted in `ENV=production` / `vite build`. Step 1 calls `POST /api/auth/verify-key` to validate the Institution Code and Access Key / Faculty PIN, then Step 2 calls `POST /api/auth/activate` with full name, email, password, and RA 10173 consent.
 
 | Role | School / Institution Code | Issued Access Key / PIN | Password Requirement | Redirects To |
 |---|---|---|---|---|
@@ -72,7 +72,7 @@ Run inside `frontend/` (or from root with `npm --prefix frontend run <script>`):
 | `npm run dev` | Starts Vite dev server with HMR at `http://localhost:3000` |
 | `npm run build` | Builds production bundle into `frontend/dist/` |
 | `npm run preview` | Serves the production build locally for verification |
-| `npm run lint` | Runs `oxlint` across `frontend/src/` (must exit with 0 warnings and 0 errors) |
+| `npm run lint` | Runs `oxlint` across `frontend/src/` (must exit with 0 errors) |
 | `npm run fetch-screens` | Runs `node ../fetch-screens.mjs --out ../screens/stitch` to pull Stitch HTML/PNG exports |
 
 ---
@@ -89,23 +89,22 @@ aralytics/
 │   ├── SETUP.md          # Setup, commands, and default Student/Teacher credentials (this file)
 │   ├── NAVIGATION.md     # Frontend screen routes, navigation links, and backend /api/* endpoint map
 │   ├── PRD.md            # Product requirements and MVP/post-MVP scope
-│   ├── HANDOFF.md        # Architecture, design tokens, and Stitch -> React conversion rules
+│   ├── HANDOFF.md        # Architecture, Warm Editorial EdTech v2 design system, and layout rules
 │   ├── FILETREE.md       # Complete directory & file purpose map
 │   ├── LOG.md            # Chronological log of project changes
 │   ├── architecture.md   # Full-stack system architecture overview
 │   ├── requirements.md   # Requirements index and MVP scope summary
 │   └── team-roles.md     # Team roster and role descriptions
-├── backend/              # Spring Boot 3.4.13 / Java 21 REST API + Flyway PostgreSQL 16 migrations
-├── postman/              # Postman collection and workspace globals for API testing
+├── backend/              # Spring Boot 3.4.13 / Java 21 REST API + Flyway PostgreSQL 16 migrations + postman/
 ├── screens/              # Raw Stitch HTML + PNG reference exports (gitignored)
 └── frontend/             # React 19 + Vite 8 + Tailwind CSS v4 SPA
     ├── public/           # Static public assets
     └── src/
         ├── api/          # REST client (client.js) and data-fetching hook (useApiResource.js)
-        ├── components/   # BrandLogo, DataState, NotificationBell, student/, layout/ (Sidebar, TopBar)
+        ├── components/   # BrandLogo, DataState, NotificationBell, ui/ (Avatar, Badge, Button, Card), layout/ (Sidebar, StudentShell, TopBar)
         └── screens/
             ├── public/   # /, /login, /register, /forgot-password, /reset-password
-            ├── shared/   # /profile
+            ├── shared/   # /forbidden, /profile
             ├── student/  # /student/dashboard, /student/activities, /student/quiz, /student/feedback, /student/progress
             └── teacher/  # /teacher/dashboard, /teacher/students, /teacher/activities, /teacher/reports, /teacher/settings
 ```

@@ -4,7 +4,7 @@ AI-powered diagnostic feedback and mastery analytics for Python / CS classrooms 
 
 ## Summary
 
-Aralytics is an AI-supported coding education platform that gives students personalized diagnostic feedback on quizzes and coding scenarios, and gives teachers class dashboards, mastery rosters, and learning analytics. The **core Must-Have MVP is fully implemented** (fixed-key account activation, stateless JWT auth with `/forbidden` RBAC handling, teacher activity authoring, the student quiz lifecycle with durable drafts, deterministic scoring, and student/teacher dashboards), along with Should-Have extensions (notifications, persistent teacher settings, progress history and practice drills, CSV/PDF report exports, and the deterministic mock diagnostic engine — with live LLM integration remaining post-MVP). See [docs/PRD.md](./docs/PRD.md) for the product scope and [backend/README.md](./backend/README.md) for the API surface.
+Aralytics is an AI-supported coding education platform that gives students personalized diagnostic feedback on quizzes and coding scenarios, and gives teachers class dashboards, mastery rosters, and learning analytics. The **core Must-Have MVP is fully implemented** (2-step fixed-key account activation, stateless JWT auth with `/forbidden` RBAC handling, teacher activity authoring, the student quiz lifecycle with durable drafts, deterministic scoring, and student/teacher dashboards), along with Should-Have extensions (notifications, persistent teacher settings, progress history and practice drills, CSV/PDF report exports, and the deterministic mock diagnostic engine — with live LLM integration remaining post-MVP). See [docs/PRD.md](./docs/PRD.md) for the product scope and [backend/README.md](./backend/README.md) for the API surface.
 
 ## Problem
 
@@ -16,25 +16,32 @@ Students learning to code often receive feedback that is generic or arrives too 
 - **Teacher — Mr. Reyes, 35**: CS/coding teacher who creates activities, reviews class and individual results, identifies students below a mastery threshold, and targets personal intervention.
 - **School Administrator — Dr. Santos, 50**: principal or academic lead who evaluates learning outcomes, teacher workload, student privacy, and subscription value; a buyer and provisioning stakeholder, not a separate in-product role.
 
-## Features (13 screens)
+## Features (17 screens)
 
 ### Public & Auth (`frontend/src/screens/public/`)
 
 | Route | Purpose |
 |---|---|
-| `/` | Product landing page and pilot inquiry entry point |
+| `/` | Product landing page, interactive Python diagnostic preview, and pilot inquiry entry point |
 | `/login` | Student/Teacher demo login |
-| `/register` | Institution-code and issued-key account activation flow UI |
-| `/forbidden` | Custom 403 access-denied page for role-mismatched routes |
-| `/profile` | Authenticated user profile and password settings |
+| `/register` | 2-step institutional onboarding (Step 1: Verify Key, Step 2: Set Credentials) |
+| `/forgot-password` | Request a short-lived password-reset link |
+| `/reset-password` | Set a new password from a reset token |
 
-### Student View (`frontend/src/screens/student/`)
+### Shared (`frontend/src/screens/shared/`)
 
 | Route | Purpose |
 |---|---|
-| `/student/dashboard` | Student home: assigned work, streak/XP, learning overview |
+| `/forbidden` | Custom 403 access-denied page for role-mismatched routes |
+| `/profile` | Authenticated user profile and password settings (role-aware `StudentShell` / `AppShell`) |
+
+### Student View (`frontend/src/screens/student/`, shared `StudentShell` layout)
+
+| Route | Purpose |
+|---|---|
+| `/student/dashboard` | Student home: assigned work, streak, concept mastery, and Aral Coach summary |
 | `/student/activities` | Assigned, remedial, upcoming, and completed activities |
-| `/student/quiz` | Live quiz / coding scenario and answer selection |
+| `/student/quiz` | Live quiz / coding scenario with durable answer drafts |
 | `/student/feedback` | Diagnostic report and practice-drill UI |
 | `/student/progress` | Feedback history and progress analytics |
 
@@ -53,7 +60,7 @@ Students learning to code often receive feedback that is generic or arrives too 
 | Layer | Package / Version | Notes |
 |---|---|---|
 | Framework | `react@^19`, `react-dom@^19` | Functional components + hooks only |
-| Routing | `react-router-dom@^7` | SPA with 13 routes in `frontend/src/App.jsx` |
+| Routing | `react-router-dom@^7` | SPA with 17 routes in `frontend/src/App.jsx` |
 | Build tool | `vite@^8` | Dev server at `http://localhost:3000` |
 | Styling | `tailwindcss@^4` + `@tailwindcss/vite` | Tokens configured via `@theme` in `frontend/src/index.css` |
 | Linter | `oxlint` | `npm run lint` inside `frontend/` |
@@ -78,7 +85,7 @@ with an adapter stub that falls back to it. See [backend/README.md](./backend/RE
 | [docs/team-roles.md](./docs/team-roles.md) | Team roles and responsibilities |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Contribution guidelines and branch conventions |
 | [docs/NAVIGATION.md](./docs/NAVIGATION.md) | Screen routes, navigation graph, and `/api/*` endpoint map (implemented vs 501) |
-| [docs/HANDOFF.md](./docs/HANDOFF.md) | Architecture, design tokens, backend/frontend commands, and Stitch-to-React rules |
+| [docs/HANDOFF.md](./docs/HANDOFF.md) | Warm Editorial EdTech v2 design system, shared UI primitives, and layout rules |
 | [docs/FILETREE.md](./docs/FILETREE.md) | Complete directory and file purpose map |
 | [docs/LOG.md](./docs/LOG.md) | Chronological append-only log of project changes |
 
@@ -116,7 +123,7 @@ npm run lint    # oxlint across frontend/src/
 npm run build   # production bundle into frontend/dist/
 ```
 
-When `ENV=development` during `npm run dev`, the login screen pre-fills the seeded demo credentials (student `miguel@school.edu.ph` / `student123`, teacher `maria.santos@university.edu.ph` / `teacher123`) and authenticates against the real API. They come from the local `seed` profile only — when `ENV=production` or building with `vite build`, demo credentials and seeded activation hints are omitted. See [docs/SETUP.md](./docs/SETUP.md).
+When `ENV=development` during `npm run dev`, the login screen pre-fills the seeded demo credentials (student `miguel@school.edu.ph` / `student123`, teacher `maria.santos@university.edu.ph` / `teacher123`) and `/register` offers dev-only `"Fill Demo Key"` / `"Fill Demo Profile"` helpers, authenticating against the real API. They come from the local `seed` profile only — when `ENV=production` or building with `vite build`, demo credentials, autofill helpers, and seeded activation hints are omitted. See [docs/SETUP.md](./docs/SETUP.md).
 
 ### Backend (`ENV=development` vs `ENV=production`)
 
@@ -160,13 +167,10 @@ Work targets `main`; create branches as `feature/<issue>-<short-name>` for new w
 
 | Name | Role |
 |---|---|
-| Dassel Bacaltos | Frontend Deveoper |
+| Dassel Bacaltos | Frontend Developer |
 | James Dela Peña | Backend Developer |
 | Kharl Christian Tumamak | DevOps |
 
-_Add team members here._
+## Repository
 
-## Task Board
-
-- Repository: https://github.com/dassel-avg-dev/aralytics
-- Task board: _Paste GitHub Projects / task board link here._
+- https://github.com/dassel-avg-dev/aralytics
